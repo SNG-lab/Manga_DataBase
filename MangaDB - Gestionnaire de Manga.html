@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f131c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234f46e5'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='110' font-weight='bold'%3EM%3C/text%3E%3C/svg%3E" />
+  <title>MangaDB — Base de données interactive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#090b10',
+              900: '#0f131c',
+              850: '#151b27',
+              800: '#1b2232',
+              700: '#273147',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Uniform typography & subtle scrollbars */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #090b10;
+      color: #e6edf7;
+    }
+    .uniform-title {
+      font-variant-ligatures: none;
+      letter-spacing: -0.01em;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f131c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #273147;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3a4969;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-surface-950 text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6">
+    <!-- Connected Top Header / Menu attached directly to main container -->
+    <header class="rounded-t-2xl border border-b-0 border-slate-800/90 bg-surface-900/95 px-4 py-3.5 sm:px-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-base font-bold shadow-lg shadow-indigo-500/20">
+            M
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">MangaDB</h1>
+              <span id="headerTotalBadge" class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+                0 mangas
+              </span>
+              <span id="sessionDayBadge" class="rounded-full border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
+                Jour : —
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">Base interactive • Sauvegarde locale</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button id="openDayModalBtn" class="rounded-xl border border-slate-700 bg-surface-850 px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:border-indigo-500/50 hover:bg-surface-800">
+            Jour
+          </button>
+          <button id="toggleStatsBtn" class="rounded-xl border border-slate-700 bg-surface-850 px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:border-indigo-500/50 hover:bg-surface-800">
+            Stats (%)
+          </button>
+          <button id="openSourcesBtn" class="rounded-xl border border-slate-700 bg-surface-850 px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:border-indigo-500/50 hover:bg-surface-800">
+            Sources
+          </button>
+          <button id="exportJsonBtn" class="rounded-xl border border-slate-700 bg-surface-850 px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:border-emerald-500/50 hover:bg-surface-800">
+            Export
+          </button>
+          <label class="cursor-pointer rounded-xl border border-slate-700 bg-surface-850 px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:border-sky-500/50 hover:bg-surface-800">
+            Import
+            <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+          </label>
+          <button id="resetDocBtn" class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20">
+            Réimporter
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="space-y-5 rounded-b-2xl border border-slate-800/90 bg-surface-950/70 p-4 sm:p-6">
+      <!-- KPI Strip -->
+      <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="rounded-2xl border border-slate-800/90 bg-surface-900 p-4">
+          <div class="text-xs font-medium text-slate-400">En cours</div>
+          <div id="kpiActive" class="mt-1 text-2xl font-bold text-white">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800/90 bg-surface-900 p-4">
+          <div class="text-xs font-medium text-slate-400">Mis de côté / Finis</div>
+          <div id="kpiAside" class="mt-1 text-2xl font-bold text-amber-300">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800/90 bg-surface-900 p-4">
+          <div class="text-xs font-medium text-slate-400">Chapitres lus</div>
+          <div id="kpiIncrements" class="mt-1 text-2xl font-bold text-indigo-300">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800/90 bg-surface-900 p-4">
+          <div class="text-xs font-medium text-slate-400">Sources enregistrées</div>
+          <div id="kpiSources" class="mt-1 text-2xl font-bold text-emerald-300">0</div>
+        </div>
+      </section>
+
+      <!-- Collapsible Statistics Panel (Day Averages %) -->
+      <section id="statsPanel" class="hidden rounded-2xl border border-indigo-500/30 bg-surface-900 p-5 shadow-xl">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-white">Moyenne des mises à jour par jour (%)</h2>
+            <p class="text-xs text-slate-400">Calculée à partir de l’historique caché des incrémentations (+1 / éditions).</p>
+          </div>
+          <button id="closeStatsBtn" class="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:bg-surface-800">
+            Fermer
+          </button>
+        </div>
+        <div id="statsBars" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7"></div>
+      </section>
+
+      <!-- Add Bar -->
+      <section class="rounded-2xl border border-slate-800/90 bg-surface-900 p-4 sm:p-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
+            Ajouter un manga
+          </h2>
+          <span class="text-xs text-slate-400">Police uniformisée • Détection anti-doublons active</span>
+        </div>
+
+        <form id="addForm" class="grid grid-cols-1 gap-3 lg:grid-cols-12">
+          <div class="lg:col-span-4">
+            <label class="mb-1 block text-xs text-slate-400">Nom principal</label>
+            <input id="addName" type="text" required placeholder="Ex: Nano Machine"
+              class="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-6 lg:col-span-2">
+            <label class="mb-1 block text-xs text-slate-400">Appréciation (5→1 ★)</label>
+            <select id="addRating"
+              class="w-full rounded-xl border border-slate-700 bg-surface-950 px-3 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none">
+              <option value="5">5 ★ (❤️)</option>
+              <option value="4">4 ★ (👍)</option>
+              <option value="3">3 ★</option>
+              <option value="2" selected>2 ★</option>
+              <option value="1">1 ★ (👎)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-6 lg:col-span-2">
+            <label class="mb-1 block text-xs text-slate-400">Dernier chapitre</label>
+            <input id="addChapter" type="number" min="0" step="1" value="1"
+              class="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-6 lg:col-span-2">
+            <label class="mb-1 block text-xs text-slate-400">Source (fréquence)</label>
+            <select id="addSource"
+              class="w-full rounded-xl border border-slate-700 bg-surface-950 px-3 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"></select>
+          </div>
+          <div class="sm:col-span-6 lg:col-span-2 flex items-end">
+            <button type="submit"
+              class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500">
+              Ajouter
+            </button>
+          </div>
+          <div class="lg:col-span-12">
+            <label class="mb-1 block text-xs text-slate-400">Noms alternatifs / alias (séparés par des virgules, optionnel)</label>
+            <input id="addAliases" type="text" placeholder="Ex: Le Génie Légendaire, Genius of the Unique Lineage"
+              class="w-full rounded-xl border border-slate-800 bg-surface-950 px-3.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </form>
+      </section>
+
+      <!-- Search & Sort Controls -->
+      <section class="flex flex-col gap-3 rounded-2xl border border-slate-800/90 bg-surface-900 p-4 md:flex-row md:items-center md:justify-between">
+        <div class="relative flex-1">
+          <input id="searchInput" type="search" placeholder="Rechercher par nom principal ou alias..."
+            class="w-full rounded-xl border border-slate-700 bg-surface-950 py-2.5 pl-4 pr-12 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          <svg class="pointer-events-none absolute right-3.5 top-1/2 h-6 w-6 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-slate-400">Tri :</span>
+          <button data-sort="updated" class="sort-btn rounded-xl border border-indigo-500/60 bg-indigo-500/20 px-3 py-2 text-xs font-medium text-indigo-200 transition">
+            1. Dernière modif <span class="sort-dir">↓</span>
+          </button>
+          <button data-sort="rating" class="sort-btn rounded-xl border border-slate-700 bg-surface-850 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500">
+            2. Appréciation <span class="sort-dir">↓</span>
+          </button>
+          <button data-sort="alpha" class="sort-btn rounded-xl border border-slate-700 bg-surface-850 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500">
+            3. Alphabétique <span class="sort-dir">↑</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Manga List -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
+            Lectures en cours <span id="activeCountLabel" class="ml-1 text-slate-500">(0)</span>
+          </h2>
+          <span class="text-xs text-slate-500">Étoiles : [Manuelles 1-5] + [Auto fréquence]</span>
+        </div>
+        <div id="activeList" class="space-y-2"></div>
+      </section>
+
+      <!-- Aside / Completed Section -->
+      <section class="space-y-2.5 pt-2">
+        <button id="toggleAsideBtn" class="flex w-full items-center justify-between rounded-2xl border border-slate-800 bg-surface-900 px-4 py-3 text-left transition hover:border-slate-700">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold uppercase tracking-wider text-amber-300">Mis de côté / Terminés</span>
+            <span id="asideCountLabel" class="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-300">0</span>
+          </div>
+          <span id="asideChevron" class="text-xs text-slate-400">▼</span>
+        </button>
+        <div id="asideList" class="space-y-2"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 rounded-xl border border-indigo-400/40 bg-surface-800 px-4 py-2.5 text-xs font-medium text-white opacity-0 shadow-2xl transition duration-200"></div>
+
+  <!-- Modal 1: Session Day Picker (On Load) -->
+  <div id="dayModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-slate-700 bg-surface-900 p-6 shadow-2xl">
+      <h2 class="text-lg font-bold text-white">Quel jour de session sommes-nous ?</h2>
+      <p class="mt-1 text-xs text-slate-400">
+        Ce choix enregistre automatiquement le jour de la semaine lors de tes incrémentations (+1) pour calculer les moyennes en %.
+      </p>
+      <div id="dayButtonsGrid" class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3"></div>
+      <div class="mt-5 flex justify-end">
+        <button id="skipDayBtn" class="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-surface-800">
+          Garder le jour actuel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Edit Aliases & Details -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-700 bg-surface-900 p-6 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Modifier le manga & ses alias</h2>
+        <button id="closeEditModal" class="rounded-lg px-2 py-1 text-sm text-slate-400 hover:bg-surface-800 hover:text-white">✕</button>
+      </div>
+      <div class="mt-4 space-y-4">
+        <div>
+          <label class="mb-1 block text-xs text-slate-400">Nom principal</label>
+          <input id="editPrimaryName" type="text" class="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-xs text-slate-400">Note manuelle (5→1 ★)</label>
+            <select id="editManualRating" class="w-full rounded-xl border border-slate-700 bg-surface-950 px-3 py-2 text-sm text-white">
+              <option value="5">5 ★</option>
+              <option value="4">4 ★</option>
+              <option value="3">3 ★</option>
+              <option value="2">2 ★</option>
+              <option value="1">1 ★</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-slate-400">Source</label>
+            <select id="editSource" class="w-full rounded-xl border border-slate-700 bg-surface-950 px-3 py-2 text-sm text-white"></select>
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs text-slate-400">Noms alternatifs (alias)</label>
+          <div id="editAliasesList" class="mb-2 flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-2">
+            <input id="newAliasInput" type="text" placeholder="Ajouter un alias..." class="flex-1 rounded-xl border border-slate-700 bg-surface-950 px-3 py-2 text-xs text-white" />
+            <button id="addAliasBtn" type="button" class="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500">+ Alias</button>
+          </div>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-between">
+        <button id="deleteMangaBtn" type="button" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20">
+          Supprimer
+        </button>
+        <div class="flex gap-2">
+          <button id="cancelEditBtn" type="button" class="rounded-xl border border-slate-700 px-4 py-2 text-xs text-slate-300 hover:bg-surface-800">Annuler</button>
+          <button id="saveEditBtn" type="button" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Anti-Duplicate Merge -->
+  <div id="mergeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-xl rounded-2xl border border-amber-500/40 bg-surface-900 p-6 shadow-2xl">
+      <h2 class="text-base font-bold text-amber-300">Doublon détecté — Fusion intelligente</h2>
+      <p class="mt-1 text-xs text-slate-400">Choisis pour chaque champ la valeur à conserver. Les alias seront fusionnés.</p>
+      <div id="mergeFields" class="mt-4 space-y-3 text-xs"></div>
+      <div class="mt-6 flex justify-end gap-2">
+        <button id="cancelMergeBtn" type="button" class="rounded-xl border border-slate-700 px-4 py-2 text-xs text-slate-300 hover:bg-surface-800">Annuler</button>
+        <button id="confirmMergeBtn" type="button" class="rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400">Fusionner</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Sources Database -->
+  <div id="sourcesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-xl rounded-2xl border border-slate-700 bg-surface-900 p-6 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Base des sources (sites)</h2>
+        <button id="closeSourcesModal" class="rounded-lg px-2 py-1 text-sm text-slate-400 hover:bg-surface-800 hover:text-white">✕</button>
+      </div>
+      <form id="addSourceForm" class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-7">
+        <input id="sourceNameInput" type="text" required placeholder="Nom du site" class="sm:col-span-3 rounded-xl border border-slate-700 bg-surface-950 px-3 py-2 text-xs text-white" />
+        <input id="sourceUrlInput" type="url" required placeholder="https://..." class="sm:col-span-3 rounded-xl border border-slate-700 bg-surface-950 px-3 py-2 text-xs text-white" />
+        <button type="submit" class="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500">Ajouter</button>
+      </form>
+      <div id="sourcesList" class="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & UPDATED MANGA LIST (grouped aliases, deduplicated)
+    // =========================================================================
+    const STORAGE_KEY = 'mangadb_state_v2';
+    const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
+    const DEFAULT_SOURCES = [
+      { id: 'src-scan-manga', name: 'Scan Manga', url: 'https://www.scan-manga.com/' },
+      { id: 'src-webtoon', name: 'WEBTOON', url: 'https://www.webtoons.com' },
+    ];
+
+    // Updated list provided by user, with paired aliases merged and finished entries flagged
+    const INITIAL_DOC_ENTRIES = [
+      { name: 'Nano Machine', chapter: 341, rating: 4, aliases: [] },
+      { name: 'Return of the Iron-Blooded Hound', chapter: 187, rating: 4, aliases: [] },
+      { name: 'Un homme des temps modernes se fait Isekai dans le monde des Murim', chapter: 125, rating: 2, aliases: [] },
+      { name: "The Nebula's Civilization", chapter: 100, rating: 2, aliases: [] },
+      { name: "The Count's Youngest Son Is A Player", chapter: 123, rating: 2, aliases: [] },
+      { name: "A Dragonslayer's Peerless Regression", chapter: 111, rating: 2, aliases: [] },
+      { name: 'Entomologist In Sichuan Tang Clan', chapter: 113, rating: 4, aliases: [] },
+      { name: 'Evolution Begins With A Big Tree', chapter: 111, rating: 2, aliases: ['L’Évolution Commence avec un Grand Arbre'] },
+      { name: 'Top Tier Providence', chapter: 200, rating: 2, aliases: [] },
+      { name: 'Solo Farming In The Tower', chapter: 95, rating: 2, aliases: [] },
+      { name: 'Regenerate Top Players', chapter: 46, rating: 2, aliases: [] },
+      { name: 'All My Alter Egos Are Tycoons', chapter: 84, rating: 2, aliases: [] },
+      { name: 'A Talented Player', chapter: 54, rating: 2, aliases: [] },
+      { name: 'Bad Born Blood', chapter: 45, rating: 2, aliases: [] },
+      { name: 'Valia Tribute to Shuden', chapter: 124, rating: 2, aliases: ['s2 - ep53'] },
+      { name: 'Apocalyptic Thief', chapter: 84, rating: 2, aliases: [] },
+      { name: 'I Became An Evolving Space Monster', chapter: 35, rating: 2, aliases: ['Chapitre 35.2'] },
+      { name: "Bloodhound's Regression Instinct", chapter: 66, rating: 2, aliases: [] },
+      { name: 'The Ultimate Shut-In', chapter: 96, rating: 5, aliases: [] },
+      { name: 'My Child Will Have a Different Father', chapter: 65, rating: 2, aliases: [] },
+      { name: 'Martial Inverse', chapter: 130, rating: 2, aliases: [] },
+      { name: 'The Gardener in a Hunter World', chapter: 8, rating: 2, aliases: [] },
+      { name: "God-Level Assassin, I'm the Shadow", chapter: 52, rating: 2, aliases: [] },
+      { name: 'I Got The Weakest Class, Dragon Tamer!?', chapter: 118, rating: 2, aliases: [] },
+      { name: 'Astral Pet Store', chapter: 135, rating: 2, aliases: [] },
+      { name: 'The Illegitimate Who Devours Weapons', chapter: 16, rating: 2, aliases: [] },
+      { name: 'Keikenchi Chochiku de Nonbiri Shoushin Ryokou', chapter: 35, rating: 2, aliases: [] },
+      { name: 'Medical Top Surgeon', chapter: 17, rating: 2, aliases: [] },
+      { name: 'The Heavenly Demon Wants a Quiet Life', chapter: 31, rating: 2, aliases: [] },
+      { name: 'Dungeon Architect', chapter: 28, rating: 2, aliases: [] },
+      { name: 'Surviving as a Genius on Borrowed Time', chapter: 97, rating: 2, aliases: [] },
+      { name: 'Sleeping Ranker', chapter: 119, rating: 2, aliases: [] },
+      { name: 'It Starts With a Kingpin Account', chapter: 40, rating: 2, aliases: [] },
+      { name: 'Catastrophic Priest', chapter: 20, rating: 2, aliases: [] },
+      { name: 'Rebirth of the Emperor in the Reverse World', chapter: 19, rating: 2, aliases: [] },
+      { name: 'Devil Summoner, I Am the Abyss Lord', chapter: 16, rating: 2, aliases: [] },
+      { name: 'I Awoke as a God After Auto Battling For a Million Years', chapter: 22, rating: 2, aliases: [] },
+      { name: 'The Time of Rebirth', chapter: 55, rating: 2, aliases: [] },
+      { name: 'Disciple of the Three Kings', chapter: 43, rating: 2, aliases: [] },
+      { name: 'Return From the Abyss', chapter: 25, rating: 2, aliases: [] },
+      { name: 'Myriad Realms Gatekeeper', chapter: 2, rating: 2, aliases: [] },
+      { name: 'The Fox-Eyed Villain of the Demon Academ', chapter: 35, rating: 2, aliases: [] },
+      { name: "World's Strongest Survivor", chapter: 32, rating: 2, aliases: [] },
+      { name: 'The Return of the Mythical Archmage', chapter: 51, rating: 2, aliases: [] },
+      { name: 'Starting with the Transmigration', chapter: 39, rating: 2, aliases: [] },
+      { name: 'Skeleton Warrior', chapter: 11, rating: 2, aliases: [] },
+      { name: 'Youngest Son of the Renowned Magic Clan', chapter: 83, rating: 2, aliases: [] },
+      { name: 'Apocalypse Descends, I Reincarnated as a Tyrant', chapter: 14, rating: 2, aliases: [] },
+      { name: 'Artifact-Devouring Player', chapter: 31, rating: 2, aliases: [] },
+      { name: 'The Sword God From a Fallen World', chapter: 41, rating: 2, aliases: [] },
+      { name: 'The Genius Mage Who Uses His Fists', chapter: 8, rating: 2, aliases: [] },
+      { name: 'Limit-Breaking Genius Mage', chapter: 64, rating: 2, aliases: [] },
+      { name: 'Surviving With an SSS-Rank Inventory', chapter: 20, rating: 2, aliases: [] },
+      { name: 'Damn Demonic Swords', chapter: 13, rating: 2, aliases: [] },
+      { name: 'The Veteran Healer Is Overpowered', chapter: 19, rating: 2, aliases: [] },
+      { name: 'Reincarnation of the Fist King', chapter: 13, rating: 2, aliases: [] },
+      { name: 'What Can I Do Alone ?', chapter: 4, rating: 2, aliases: [] },
+      { name: 'Demon-Eating Adventurer', chapter: 20, rating: 2, aliases: ['Monster Eater'] },
+      { name: 'Unrivaled Spear Ghost', chapter: 61, rating: 2, aliases: [] },
+      { name: "A Regressor's Tale of Cultivation", chapter: 23, rating: 2, aliases: [] },
+      { name: 'The Cold-Blooded Warrior', chapter: 12, rating: 2, aliases: [] },
+      { name: 'De Grâce', chapter: 30, rating: 2, aliases: [] },
+      { name: 'Return of the Calamity-Class Death Knight', chapter: 98, rating: 4, aliases: [] },
+      { name: "The Regressed Mercenary's Machinations", chapter: 116, rating: 5, aliases: [] },
+      { name: 'The Divine Ring Descends: The Strongest Otherworld', chapter: 4, rating: 2, aliases: [] },
+      { name: 'Apocalyptic Chef Awakening', chapter: 24, rating: 2, aliases: [] },
+      { name: 'The Support Ate It All', chapter: 3, rating: 2, aliases: [] },
+      { name: 'My Wife Is The Leader Of A Demonic Cult', chapter: 9, rating: 2, aliases: [] },
+      { name: 'Extra of a Crazy World', chapter: 2, rating: 2, aliases: [] },
+      { name: "Shut Up, Evil Dragon! I Don't Want to Raise a Child With You Anymore", chapter: 5, rating: 2, aliases: [] },
+      { name: 'Infinite Apostles and Twelve War Girls', chapter: 115, rating: 2, aliases: [] },
+      { name: 'Martial Evolution: Start by Awakening the King of Monsters', chapter: 15, rating: 2, aliases: [] },
+      { name: 'The Creator is on Hiatus', chapter: 35, rating: 2, aliases: [] },
+      { name: 'After Rebirth, I Used Mirror Reversal For Vengeance', chapter: 15, rating: 2, aliases: [] },
+      { name: 'S-Class Hunter Heals with Monsters', chapter: 9, rating: 2, aliases: [] },
+      { name: 'Full-Time Awakening', chapter: 81, rating: 2, aliases: [] },
+      { name: 'Surviving as a Barbarian in a Fantasy World', chapter: 77, rating: 2, aliases: [] },
+      { name: '3000-nen Fuuinsareshi Jaryuu-chan to Tomodachi ni Narimashita', chapter: 5, rating: 2, aliases: [] },
+      { name: 'Itsudemo Jitaku Ni Kaerareru Ore Wa, Isekai De Gyoushounin O Hajimemashita', chapter: 39, rating: 2, aliases: [] },
+      { name: 'Isekai ni Otosareta... Jouka wa Kihon!', chapter: 32, rating: 2, aliases: ['32-1'] },
+      { name: "Genius Blacksmith's Game", chapter: 73, rating: 2, aliases: [] },
+      { name: 'A Mountain of Corpses, a Sea of Blood', chapter: 7, rating: 2, aliases: [] },
+      { name: 'Reincarnated as a Genius Prodigy of a Prestigious Family', chapter: 39, rating: 2, aliases: [] },
+      { name: 'The Tale Of The Skeleton Messenger', chapter: 7, rating: 2, aliases: [] },
+      { name: 'The Water Magician', chapter: 1, rating: 2, aliases: [] },
+      { name: 'The Sword Master Who Travels Through Time', chapter: 12, rating: 2, aliases: [] },
+      { name: "Tsuihou Sareta Tensei Ouji, 'Auto Craft' Skill de Ryouchi o Bakusoku de Kaitakushi Saikyou no Mura o Tsukutte Shimau", chapter: 7, rating: 2, aliases: [] },
+      { name: 'Shadow Hack', chapter: 78, rating: 2, aliases: [] },
+      { name: 'I Am Invincible In This World', chapter: 19, rating: 2, aliases: [] },
+      { name: 'Return of the Sword God-Rank Civil Servant', chapter: 22, rating: 2, aliases: [] },
+      { name: 'The Isekai Doctor - Any Sufficiently Advanced Medical Science Is Indistinguishable From Magic', chapter: 7, rating: 2, aliases: [] },
+      { name: 'Global Beast Tamer: I Can See the Path of Evolution', chapter: 45, rating: 2, aliases: [] },
+      { name: 'Tensei Shitara Dragon no Tamago Datta - Saikyou Igai Mezasa Nee', chapter: 7, rating: 2, aliases: [] },
+      { name: 'Survive With Omniscient Skills', chapter: 14, rating: 2, aliases: [] },
+      { name: 'Awakening the Purple Thunder at the Beginning', chapter: 16, rating: 2, aliases: [] },
+      { name: 'Savior of Divine Blood ~Draw Out 0.00000001% to Become the Strongest~', chapter: 34, rating: 2, aliases: ['Savior of Divine Blood'] },
+      { name: "The Mad Dog of the Duke's Estate", chapter: 5, rating: 2, aliases: [] },
+      { name: 'How To Live As An Unlicensed Healer', chapter: 15, rating: 2, aliases: [] },
+      { name: 'From the Womb to Dominance: Unbeatable at Birth', chapter: 13, rating: 2, aliases: [] },
+      { name: 'Others Level Up, I Cultivate - Emerging Only at Great Ascension', chapter: 10, rating: 2, aliases: [] },
+      { name: 'The Player of the Fallen Family', chapter: 27, rating: 2, aliases: [] },
+      { name: 'Starting With 13 Hidden Traits', chapter: 46, rating: 2, aliases: [] },
+      { name: 'How to live as the vampire lord', chapter: 61, rating: 2, aliases: [] },
+      { name: 'The Reincarnation of the Forbidden Archmage', chapter: 10, rating: 2, aliases: [] },
+      { name: 'Sekai de Yuuitsu no Tenshokushi: Job Hopper na Ore wa, Isekai de Subete no Job o Kiwameru Koto ni Shita', chapter: 10, rating: 2, aliases: [] },
+      { name: "Genius Healer's Regression", chapter: 10, rating: 2, aliases: [] },
+      { name: "Permanently One HP, Yet I'm Still Invincible", chapter: 1, rating: 2, aliases: [] },
+      { name: 'Rebirth of the Divine Demon', chapter: 17, rating: 2, aliases: [] },
+      { name: 'The Best Childhood Friend in the World', chapter: 85, rating: 2, aliases: ['Childhood Friend of the Zenith'] },
+      { name: 'Craftsman', chapter: 4, rating: 2, aliases: [] },
+      { name: "The Wandering Knight's Survival Manual", chapter: 28, rating: 2, aliases: [] },
+      { name: 'Sword-Devouring Swordmaster', chapter: 15, rating: 2, aliases: [] },
+      { name: 'After 10,000 years I will do whatever I want', chapter: 18, rating: 2, aliases: [] },
+      { name: 'Beast Taming Evolution', chapter: 36, rating: 2, aliases: [] },
+      { name: 'Half Blood', chapter: 25, rating: 2, aliases: [] },
+      { name: 'System Universe', chapter: 40, rating: 2, aliases: [] },
+      { name: 'Echoes of the Reverse Planet', chapter: 11, rating: 2, aliases: [] },
+      { name: 'The Demon King Overrun by Heroes', chapter: 15, rating: 2, aliases: [] },
+      { name: 'Dragon-Devouring Mage', chapter: 137, rating: 2, aliases: [] },
+      { name: 'I Contracted Myself', chapter: 20, rating: 2, aliases: [] },
+      { name: "Starting from Today I’ll Work as a city Lord", chapter: 34, rating: 2, aliases: [] },
+      { name: 'Apex Future Martial Arts', chapter: 209, rating: 2, aliases: ['Logging 10000 Years into the Future'] },
+      { name: 'High-Martial World: One Hand to Overwhelm Three Thousand Emperors!', chapter: 23, rating: 2, aliases: [] },
+      { name: 'Volcanic Age', chapter: 256, rating: 2, aliases: [] },
+      { name: 'To Hell With the Status Window', chapter: 3, rating: 2, aliases: [] },
+      { name: 'The Butcher Blade That Pierces All Realms', chapter: 18, rating: 2, aliases: [] },
+      { name: 'Star-Embracing Swordmaster', chapter: 148, rating: 2, aliases: [] },
+      { name: 'The Rebel of the Tyrant Noble Family', chapter: 21, rating: 2, aliases: [] },
+      { name: 'Heavenly Inquisition Sword', chapter: 153, rating: 2, aliases: [], aside: true },
+      { name: 'Return of the First Patriarch: The Strongest Reincarnates into His Descendant 1000 Years Later', chapter: 0, rating: 2, aliases: [] },
+      { name: 'The Magic Theory of the Regressed Sword Saint', chapter: 21, rating: 2, aliases: [] },
+      { name: 'The Delivery Man From Murim', chapter: 15, rating: 2, aliases: [] },
+      { name: "Reincarnated as the Grand Duke's Third Son", chapter: 57, rating: 2, aliases: [] },
+      { name: 'The Amazing Village Creator: Slow Living with the Village Building Cheat Skill', chapter: 8, rating: 2, aliases: ['8.2'] },
+      { name: 'Rebirth of the Thief Who Roamed the World', chapter: 4, rating: 2, aliases: [] },
+      { name: 'Abandoned ~Tsuyosugite Buki ga Kowareru Yuusha to Buki Shokunin no Elf~', chapter: 9, rating: 2, aliases: [] },
+      { name: 'Raising Villains the Right Way', chapter: 63, rating: 2, aliases: ['The Patron of Villains'] },
+      { name: "The Absolute's Modern Life", chapter: 8, rating: 2, aliases: [] },
+      { name: "I Became the First Prince: Legend of Sword's Song", chapter: 58, rating: 2, aliases: [] },
+      { name: 'Initializing the Sect System', chapter: 14, rating: 2, aliases: [] },
+      { name: 'Maxed Out Leveling', chapter: 24, rating: 2, aliases: [] },
+      { name: "Sichuan's Supreme King", chapter: 15, rating: 2, aliases: [] },
+      { name: 'The Third Prince of the Fallen Kingdom Has Regressed', chapter: 67, rating: 2, aliases: [] },
+      { name: 'Regressor of the Fallen Family', chapter: 126, rating: 2, aliases: [] },
+      { name: "Beloved by the Male Lead's Nephew", chapter: 16, rating: 2, aliases: [] },
+      { name: 'Demonic Beast Hunter Survival Guide', chapter: 20, rating: 2, aliases: [] },
+      { name: 'Solo EX-Rank Summoner', chapter: 2, rating: 2, aliases: [] },
+      { name: 'The Regressor Can Make Them All', chapter: 19, rating: 2, aliases: [] },
+      { name: 'Defiance of the Fall', chapter: 8, rating: 2, aliases: [] },
+      { name: 'The Dark Swordsman Returns', chapter: 34, rating: 2, aliases: [] },
+      { name: 'Wireless Onahole', chapter: 80, rating: 2, aliases: [] },
+      { name: "The Professor's Secret Account", chapter: 1, rating: 2, aliases: [] },
+      { name: 'Predatory Marriage', chapter: 56, rating: 2, aliases: [] },
+      { name: 'I Ended Up Raising the Children of the Protagonists', chapter: 11, rating: 2, aliases: [] },
+      { name: 'Koko Jidai ni Gomandatta Jou sama to no Dousei Seikatsu wa Igaito Igokochi ga Warukunai', chapter: 6, rating: 2, aliases: [] },
+      { name: 'Drawing: Saikyou Mangaka wa Oekaki Skill de Isekai Musou Suru!', chapter: 37, rating: 2, aliases: [] },
+      { name: 'Yuusha ni Zenbu Ubawareta Ore wa Yuusha no Hahaoya to Party wo Kumimashita!', chapter: 26, rating: 2, aliases: [] },
+      { name: 'Seikoku no Ryuu Kishi', chapter: 2, rating: 2, aliases: [] },
+      { name: 'God Bless You', chapter: 6, rating: 2, aliases: [] },
+      { name: 'Disciplining the Top Delinquent Bitch Through a Random Chatting App', chapter: 7, rating: 2, aliases: [] },
+      { name: 'The Supreme Demon Swordmaster', chapter: 4, rating: 2, aliases: [] },
+      { name: 'I Became a God Devouring Souls at the Crematorium', chapter: 5, rating: 2, aliases: [] },
+      { name: 'The Grand Duke is a Martial Artist', chapter: 20, rating: 2, aliases: [] },
+      { name: "Dukedom's Legendary Prodigy", chapter: 56, rating: 2, aliases: ['Le génie légendaire'] },
+      { name: 'Return of the SSS-Class Assassin', chapter: 1, rating: 2, aliases: [] },
+      { name: "The Extra's Academy Survival Guide", chapter: 92, rating: 2, aliases: [] },
+      { name: 'Sand Mage of the Burnt Desert', chapter: 33, rating: 2, aliases: [] },
+      { name: 'Tensei Shita Dai Maou, Chikyuu ni Shutsugen Shita Dungeon o Tsukutta no ga Zense no Jibun de aru koto o Omoidasu.', chapter: 5, rating: 2, aliases: [] },
+      { name: 'Isekai Ryouridou', chapter: 8, rating: 2, aliases: [] },
+      { name: 'I Became a Wizard in a Medieval Fantasy World', chapter: 35, rating: 2, aliases: [] },
+      { name: 'Helmut: The Forsaken Child', chapter: 137, rating: 2, aliases: [] },
+      { name: 'The Return Of Apocalypses Tyrant', chapter: 9, rating: 2, aliases: [] },
+      { name: 'The Shepherd Wizard', chapter: 40, rating: 2, aliases: [] },
+      { name: 'The Necromancer of a Renowned Sword Family', chapter: 6, rating: 2, aliases: [] },
+      { name: 'I Started With the Mythical Talent, Killing Gods With One Sword!', chapter: 3, rating: 2, aliases: [] },
+      { name: "The Margrave's Worthless Mage", chapter: 11, rating: 2, aliases: [] },
+      { name: 'Nation-Class Dungeon Architect', chapter: 14, rating: 2, aliases: [] },
+      { name: 'I Became an Academy Spearman', chapter: 1, rating: 2, aliases: [] },
+      { name: 'I Became a Munchkin Skill Thief', chapter: 34, rating: 2, aliases: [] },
+      { name: "A Villain's Will to Survive", chapter: 52, rating: 2, aliases: [] },
+      { name: "Ash the Gray: Fired From the Imperial Knights, I'm Turning My Dull Life Around in the Dungeon City", chapter: 17, rating: 2, aliases: [] },
+      { name: 'I Became the Berserker of the World I Created', chapter: 12, rating: 2, aliases: [] },
+      { name: 'Legendary Youngest Son of the Marquis House', chapter: 168, rating: 2, aliases: [] },
+      { name: 'Forging an Industrial Empire in a Magical World', chapter: 7, rating: 2, aliases: [] },
+      { name: "Swordmaster's Youngest Son", chapter: 8, rating: 2, aliases: [] },
+      { name: "Necromancer's Evolutionary Traits", chapter: 52, rating: 2, aliases: [] },
+      { name: 'Damn Reincarnation', chapter: 52, rating: 2, aliases: [] },
+      { name: 'One Day, I Became a Hatchling', chapter: 18, rating: 2, aliases: [] },
+      { name: 'Return of the Legendary Spear Knight', chapter: 160, rating: 2, aliases: [] },
+      { name: 'Death Penalty', chapter: 15, rating: 2, aliases: [] },
+      { name: 'Level Up With Skills', chapter: 10, rating: 2, aliases: [] },
+      { name: 'Reincarnation Of The Swordmaster', chapter: 8, rating: 2, aliases: [] },
+      { name: 'Kidnapped Dragons', chapter: 8, rating: 2, aliases: [] },
+      { name: 'Absolute Sword Sense', chapter: 187, rating: 2, aliases: [] },
+      { name: 'Dao of the Bizarre Immortal', chapter: 32, rating: 2, aliases: [] },
+      { name: 'Return of the Mount Hua Sect', chapter: 169, rating: 2, aliases: ['Le retour du clan Hwasan'] },
+      { name: 'Night of the Soulless Heathens', chapter: 8, rating: 2, aliases: [] },
+      { name: 'The Demonic Cult Instructor Returns', chapter: 2, rating: 2, aliases: [] },
+      { name: 'The Immortal Genius Spearman', chapter: 30, rating: 2, aliases: [] },
+      { name: 'The Rebellious Apostle of the Harvest Goddess', chapter: 25, rating: 2, aliases: [] },
+      { name: 'Marquis of Marron', chapter: 20, rating: 2, aliases: [] },
+      { name: 'Rise of the Mushroom King', chapter: 4, rating: 2, aliases: [] },
+      { name: 'Should I Make You a Nuclear Weapon?', chapter: 1, rating: 2, aliases: [] },
+      { name: 'The Painter Who Draws Dungeons', chapter: 28, rating: 2, aliases: [] },
+      { name: 'My Wife Waited in the Wheat Fields', chapter: 38, rating: 2, aliases: [] },
+      { name: "The Divine Demon's Grand Ascension", chapter: 67, rating: 2, aliases: [] },
+      { name: 'The Seventh Prince Wants to Bail', chapter: 11, rating: 2, aliases: [] },
+      { name: "To Hell with Being Heir, I'm going to Heal", chapter: 11, rating: 2, aliases: [] },
+      { name: '30 Years Since the Prologue', chapter: 7, rating: 2, aliases: [] },
+      { name: 'The Wind Mage', chapter: 12, rating: 2, aliases: [] },
+      { name: 'I Became A Married Man in Another World', chapter: 29, rating: 2, aliases: [] },
+      { name: 'Transcending Species Due to System Error', chapter: 7, rating: 2, aliases: [] },
+      { name: 'How to Survive as a Martial World Civil Servant', chapter: 1, rating: 2, aliases: [] },
+      { name: 'The Grand Duke Opened His Eyes in a Strange Place', chapter: 13, rating: 2, aliases: [] },
+      { name: 'The Secretly Capable Child Is Looking For Her Dad', chapter: 40, rating: 2, aliases: [] },
+      { name: 'The Avenging Assassin Doll', chapter: 8, rating: 2, aliases: [] },
+      { name: 'Villain to Kill', chapter: 249, rating: 2, aliases: [] },
+      { name: "To Hell With Being a Saint, I'm a Doctor", chapter: 85, rating: 2, aliases: [] },
+      { name: "Looking for the Villainess's Contract Husband", chapter: 26, rating: 2, aliases: [] },
+      { name: 'Chronicle of Runes', chapter: 16, rating: 2, aliases: [] },
+      { name: 'Full-Time Hunter: I Hunt the World!', chapter: 11, rating: 2, aliases: [] },
+      { name: 'The Former Supreme', chapter: 12, rating: 2, aliases: [] },
+      { name: 'Rise of the Devourer', chapter: 11, rating: 2, aliases: [] },
+      { name: 'The Unlimited Bacteriomancer', chapter: 12, rating: 2, aliases: [] },
+      { name: 'Re:Monster', chapter: 102, rating: 2, aliases: [] },
+      { name: 'The Sword Emperor Reincarnated into a Swordmaster Clan', chapter: 17, rating: 2, aliases: [] },
+      { name: "The Novel's Extra (Remake)", chapter: 182, rating: 2, aliases: [] },
+      { name: 'Got a Gallery in the Wild', chapter: 6, rating: 2, aliases: [] },
+      { name: 'Le Retour du Roi des Morts', chapter: 36, rating: 4, aliases: [] },
+      { name: 'My House is a Magic Power Spot - Just by Living there I Become the Strongest in the World (Novel)', chapter: 12, rating: 2, aliases: [] },
+      { name: 'The Legendary Mechanic', chapter: 45, rating: 2, aliases: [] },
+      { name: 'Infinite Mage', chapter: 178, rating: 2, aliases: [] },
+      { name: 'The Lazy Prince Becomes a Genius', chapter: 169, rating: 2, aliases: [] },
+      { name: 'The Blind Avenger with a Divine Eye', chapter: 7, rating: 2, aliases: [] },
+      { name: 'Solo Swordmaster', chapter: 3, rating: 2, aliases: [] },
+      { name: 'Regressing as the Reincarnated Bastard of the Sword Clan', chapter: 112, rating: 2, aliases: [] },
+      { name: 'The Hero Cannot Rest', chapter: 15, rating: 2, aliases: [] },
+      { name: 'Player Who Returned 10,000 Years Later', chapter: 107, rating: 2, aliases: [] },
+      { name: "The Warrior's Ballad", chapter: 16, rating: 2, aliases: ["The Hero's Ballad"] },
+      { name: 'A Space Marine Got a Status Window', chapter: 16, rating: 2, aliases: [] },
+      { name: 'Reincarnated as a Legendary Grimoire', chapter: 24, rating: 2, aliases: [] },
+      { name: 'Infinite Leveling: Murim', chapter: 32, rating: 2, aliases: [] },
+      { name: 'Barbarian Quest', chapter: 20, rating: 2, aliases: [] },
+      { name: 'The Great Mage Returns After 4000 Years', chapter: 68, rating: 2, aliases: [] },
+      { name: 'Isekai de Tochi wo Katte Noujou wo Tsukurou', chapter: 2, rating: 2, aliases: [] },
+      { name: 'The Flawed Swordsman Becomes a Conqueror', chapter: 5, rating: 2, aliases: [] },
+      { name: "The Greatest Mercenary's Dungeon Tactics", chapter: 12, rating: 2, aliases: ['Le mercenaire ultime dans un Isekai'] },
+      { name: "World's Greatest Senior Disciple", chapter: 3, rating: 2, aliases: [] },
+      { name: 'I Married the Dragon I Killed', chapter: 24, rating: 2, aliases: [] },
+      { name: 'The Reincarnated Assassin Is a Genius Swordsman', chapter: 25, rating: 2, aliases: [] },
+      { name: 'Reaper of the Drifting Moon', chapter: 135, rating: 2, aliases: [] },
+      { name: 'Hoarding in Hell', chapter: 60, rating: 2, aliases: [], aside: true },
+      { name: 'Infinite Titles', chapter: 6, rating: 2, aliases: [] },
+      { name: "The Sword Emperor's Rise of Namgung", chapter: 15, rating: 2, aliases: [] },
+      { name: 'Absolute Regression', chapter: 123, rating: 2, aliases: [] },
+      { name: 'The Indomitable Martial King', chapter: 40, rating: 2, aliases: [] },
+      { name: 'I Picked Up a Grimoire and Became a Wizard', chapter: 10, rating: 2, aliases: [] },
+      { name: 'Legend of the Low-Level Martial Artist', chapter: 7, rating: 2, aliases: [] },
+      { name: 'Shadow Slave', chapter: 14, rating: 2, aliases: [] },
+      { name: 'Regression of the Yong Clan Heir', chapter: 56, rating: 2, aliases: [] },
+      { name: 'Murim Psychopath', chapter: 45, rating: 2, aliases: [] },
+      { name: 'Genius of the Unique Lineage', chapter: 88, rating: 2, aliases: ['Prodige Hors Norme'] },
+      { name: "L'Impératrice Remariée", chapter: 85, rating: 2, aliases: [] },
+      { name: 'The Chaotic God of Extraordinary Strength', chapter: 124, rating: 2, aliases: [] },
+      { name: "Heavenly Grand Archive's Young Master", chapter: 6, rating: 2, aliases: [] },
+      { name: 'Chronicles of the Demon Faction', chapter: 102, rating: 2, aliases: [] },
+      { name: 'Chronicles of the Lazy Sovereign', chapter: 38, rating: 2, aliases: [] },
+      { name: 'The Indomitable Wanderer', chapter: 17, rating: 2, aliases: [] },
+      { name: 'Record of the War God', chapter: 3, rating: 2, aliases: [] },
+      { name: "Doctor's Rebirth", chapter: 114, rating: 2, aliases: [] },
+      { name: "The Heavenly Demon Can't Live a Normal Life", chapter: 213, rating: 2, aliases: [] },
+      { name: 'The Martial Genius Who Remembers Everything', chapter: 32, rating: 2, aliases: [] },
+      { name: "The Scholar's Reincarnation", chapter: 92, rating: 2, aliases: [] },
+      { name: 'Return of the 8th class Magician', chapter: 81, rating: 2, aliases: ['Le Retour du magicien de classe 8'], aside: true },
+      { name: 'Blade of the Discarded', chapter: 10, rating: 4, aliases: [] },
+      { name: 'The Story of a Low-Rank Soldier Becoming a Monarch', chapter: 2, rating: 2, aliases: [] },
+      { name: 'Path of the Shaman', chapter: 9, rating: 2, aliases: [] },
+      { name: 'The Undefeatable Swordsman', chapter: 24, rating: 2, aliases: [] },
+      { name: 'Chronicles of the Demon-Slaying Cultivator', chapter: 26, rating: 4, aliases: [] },
+    ];
+
+    function normalizeKey(str) {
+      return (str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function formatUniformName(str) {
+      const cleaned = (str || '').trim().replace(/\s+/g, ' ');
+      if (!cleaned) return '';
+      return cleaned.replace(/\b\w+/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
+    }
+
+    function buildInitialState() {
+      const now = Date.now();
+      return {
+        sessionDay: 'Dimanche',
+        sortBy: 'updated',
+        sortDir: 'desc',
+        asideOpen: true,
+        sources: [...DEFAULT_SOURCES],
+        mangas: INITIAL_DOC_ENTRIES.map((item, idx) => ({
+          id: 'm-' + (idx + 1) + '-' + Math.random().toString(36).slice(2, 6),
+          name: formatUniformName(item.name),
+          aliases: (item.aliases || []).map(formatUniformName).filter(Boolean),
+          manualRating: Math.min(5, Math.max(1, Number(item.rating) || 2)),
+          chapter: Number(item.chapter) || 0,
+          sourceId: '',
+          aside: Boolean(item.aside),
+          updatedAt: now - idx * 60000,
+          incrementLog: [], // Hidden log: { day, ts }
+        })),
+      };
+    }
+
+    let state = loadState();
+    let editingMangaId = null;
+    let editTempAliases = [];
+    let pendingMerge = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildInitialState();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.mangas)) return buildInitialState();
+        return {
+          ...buildInitialState(),
+          ...parsed,
+        };
+      } catch (err) {
+        console.error('Erreur chargement localStorage:', err);
+        return buildInitialState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('Erreur de sauvegarde locale');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-4');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 2. TWO-PART STAR RATING (Manual 1-5 + Auto Frequency 0-2)
+    // =========================================================================
+    function computeAutoStars(manga) {
+      const count = (manga.incrementLog || []).length;
+      if (count >= 8) return 2;
+      if (count >= 3) return 1;
+      return 0;
+    }
+
+    function renderTwoPartStars(manga) {
+      const manual = manga.manualRating;
+      const auto = computeAutoStars(manga);
+      const manualStars = '★'.repeat(manual) + '☆'.repeat(5 - manual);
+      const autoStars = auto > 0 ? `<span class="ml-1 text-sky-400" title="Auto (fréquence)">${'✦'.repeat(auto)}</span>` : '';
+      return `<span class="text-amber-400" title="Manuelle: ${manual}/5">${manualStars}</span>${autoStars}`;
+    }
+
+    // =========================================================================
+    // 3. SOURCES DROPDOWN ORDERED BY USAGE COUNT
+    // =========================================================================
+    function getSourcesOrderedByUsage() {
+      const counts = {};
+      for (const m of state.mangas) {
+        if (m.sourceId) counts[m.sourceId] = (counts[m.sourceId] || 0) + 1;
+      }
+      return [...state.sources].sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0) || a.name.localeCompare(b.name));
+    }
+
+    function populateSourceSelect(selectEl, selectedId = '') {
+      const ordered = getSourcesOrderedByUsage();
+      const counts = {};
+      for (const m of state.mangas) {
+        if (m.sourceId) counts[m.sourceId] = (counts[m.sourceId] || 0) + 1;
+      }
+      selectEl.innerHTML =
+        '<option value="">— Source —</option>' +
+        ordered
+          .map((s) => `<option value="${s.id}" ${s.id === selectedId ? 'selected' : ''}>${escapeHtml(s.name)} (${counts[s.id] || 0})</option>`)
+          .join('');
+    }
+
+    // =========================================================================
+    // 4. RENDERING
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderAll() {
+      document.getElementById('sessionDayBadge').textContent = `Jour : ${state.sessionDay}`;
+      document.getElementById('headerTotalBadge').textContent = `${state.mangas.length} mangas`;
+      populateSourceSelect(document.getElementById('addSource'));
+
+      // KPIs
+      const active = state.mangas.filter((m) => !m.aside);
+      const aside = state.mangas.filter((m) => m.aside);
+      const totalChapters = state.mangas.reduce((acc, m) => acc + (Number(m.chapter) || 0), 0);
+
+      document.getElementById('kpiActive').textContent = active.length;
+      document.getElementById('kpiAside').textContent = aside.length;
+      document.getElementById('kpiIncrements').textContent = totalChapters.toLocaleString('fr-FR');
+      document.getElementById('kpiSources').textContent = state.sources.length;
+
+      // Sort buttons UI
+      document.querySelectorAll('.sort-btn').forEach((btn) => {
+        const key = btn.dataset.sort;
+        const activeSort = state.sortBy === key;
+        btn.className = activeSort
+          ? 'sort-btn rounded-xl border border-indigo-500/60 bg-indigo-500/20 px-3 py-2 text-xs font-medium text-indigo-200 transition'
+          : 'sort-btn rounded-xl border border-slate-700 bg-surface-850 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500';
+        btn.querySelector('.sort-dir').textContent = activeSort ? (state.sortDir === 'asc' ? '↑' : '↓') : '↕';
+      });
+
+      const query = normalizeKey(document.getElementById('searchInput').value);
+      const filterFn = (m) => {
+        if (!query) return true;
+        const hay = [m.name, ...(m.aliases || [])].map(normalizeKey).join(' ');
+        return hay.includes(query);
+      };
+
+      const sortFn = (a, b) => {
+        const dir = state.sortDir === 'asc' ? 1 : -1;
+        if (state.sortBy === 'alpha') {
+          return a.name.localeCompare(b.name, 'fr') * dir;
+        }
+        if (state.sortBy === 'rating') {
+          const ra = a.manualRating + computeAutoStars(a);
+          const rb = b.manualRating + computeAutoStars(b);
+          return (ra - rb) * dir || a.name.localeCompare(b.name, 'fr');
+        }
+        return (a.updatedAt - b.updatedAt) * dir;
+      };
+
+      const filteredActive = active.filter(filterFn).sort(sortFn);
+      const filteredAside = aside.filter(filterFn).sort(sortFn);
+
+      document.getElementById('activeCountLabel').textContent = `(${filteredActive.length})`;
+      document.getElementById('asideCountLabel').textContent = filteredAside.length;
+
+      document.getElementById('activeList').innerHTML = filteredActive.length
+        ? filteredActive.map(renderMangaRow).join('')
+        : '<div class="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-500">Aucun manga trouvé.</div>';
+
+      const asideContainer = document.getElementById('asideList');
+      asideContainer.classList.toggle('hidden', !state.asideOpen);
+      document.getElementById('asideChevron').textContent = state.asideOpen ? '▼' : '▶';
+      asideContainer.innerHTML = filteredAside.length
+        ? filteredAside.map(renderMangaRow).join('')
+        : '<div class="rounded-2xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-500">Aucun manga mis de côté.</div>';
+
+      renderStatsPanel();
+    }
+
+    function renderMangaRow(m) {
+      const source = state.sources.find((s) => s.id === m.sourceId);
+      const aliasBadges = (m.aliases || [])
+        .slice(0, 3)
+        .map((a) => `<span class="rounded-md bg-slate-800/90 px-1.5 py-0.5 text-[11px] text-slate-400">${escapeHtml(a)}</span>`)
+        .join('');
+      const extraAlias = (m.aliases || []).length > 3 ? `<span class="text-[11px] text-slate-500">+${m.aliases.length - 3}</span>` : '';
+
+      return `
+        <div class="group flex flex-col gap-3 rounded-2xl border border-slate-800/90 bg-surface-900 px-4 py-3.5 transition hover:border-slate-700 lg:flex-row lg:items-center lg:justify-between">
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="uniform-title text-sm font-semibold text-white">${escapeHtml(m.name)}</span>
+              <button onclick="copyName('${m.id}')" title="Copier le nom" class="rounded-lg border border-slate-700/80 bg-surface-850 px-2 py-0.5 text-[11px] text-slate-300 transition hover:border-indigo-500/50 hover:text-white">
+                Copier
+              </button>
+              ${source ? `<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-indigo-500/10 px-2 py-0.5 text-[11px] text-indigo-300 hover:underline">${escapeHtml(source.name)}</a>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs">${renderTwoPartStars(m)}</span>
+              ${aliasBadges}${extraAlias}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 sm:gap-2">
+            <div class="flex items-center rounded-xl border border-slate-700 bg-surface-950">
+              <span class="px-2.5 text-[11px] text-slate-400">Ch.</span>
+              <input type="number" min="0" value="${m.chapter}" onchange="setChapter('${m.id}', this.value)"
+                class="w-20 bg-transparent py-2 text-center text-sm font-semibold text-white focus:outline-none sm:w-16 sm:py-1.5" />
+              <button onclick="incrementChapter('${m.id}')" title="Incrémenter de 1 (enregistre le jour)"
+                class="rounded-r-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-indigo-500 sm:px-3 sm:py-1.5">
+                +1
+              </button>
+            </div>
+
+            <button onclick="openEditModal('${m.id}')" class="rounded-xl border border-slate-700 bg-surface-850 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 sm:px-3 sm:py-1.5">
+              Éditer
+            </button>
+
+            <button onclick="toggleAside('${m.id}')" class="rounded-xl border ${m.aside ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-300'} px-3.5 py-2 text-xs font-medium transition hover:opacity-90 sm:px-3 sm:py-1.5">
+              ${m.aside ? 'Relancer' : 'Mettre de côté'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStatsPanel() {
+      const counts = Object.fromEntries(DAYS.map((d) => [d, 0]));
+      let total = 0;
+      for (const m of state.mangas) {
+        for (const entry of m.incrementLog || []) {
+          if (counts[entry.day] !== undefined) {
+            counts[entry.day]++;
+            total++;
+          }
+        }
+      }
+      const container = document.getElementById('statsBars');
+      container.innerHTML = DAYS.map((day) => {
+        const pct = total > 0 ? Math.round((counts[day] / total) * 100) : 0;
+        return `
+          <div class="rounded-xl border border-slate-800 bg-surface-950 p-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-300">${day}</span>
+              <span class="font-bold text-indigo-300">${pct}%</span>
+            </div>
+            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+              <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-400" style="width:${pct}%"></div>
+            </div>
+            <div class="mt-1 text-[10px] text-slate-500">${counts[day]} maj</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. ACTIONS (Increment, Edit, Aside, Copy, Anti-Duplicate Merge)
+    // =========================================================================
+    function logIncrement(manga) {
+      manga.incrementLog = manga.incrementLog || [];
+      manga.incrementLog.push({ day: state.sessionDay, ts: Date.now() });
+      manga.updatedAt = Date.now();
+    }
+
+    function incrementChapter(id) {
+      const m = state.mangas.find((x) => x.id === id);
+      if (!m) return;
+      m.chapter = (Number(m.chapter) || 0) + 1;
+      logIncrement(m);
+      saveState();
+      renderAll();
+      showToast(`${m.name} → Ch. ${m.chapter} (${state.sessionDay})`);
+    }
+
+    function setChapter(id, val) {
+      const m = state.mangas.find((x) => x.id === id);
+      if (!m) return;
+      const next = Math.max(0, Number(val) || 0);
+      if (next !== m.chapter) {
+        m.chapter = next;
+        logIncrement(m);
+        saveState();
+        renderAll();
+      }
+    }
+
+    function toggleAside(id) {
+      const m = state.mangas.find((x) => x.id === id);
+      if (!m) return;
+      m.aside = !m.aside;
+      m.updatedAt = Date.now();
+      saveState();
+      renderAll();
+      showToast(m.aside ? `${m.name} mis de côté` : `${m.name} remis en course`);
+    }
+
+    function copyName(id) {
+      const m = state.mangas.find((x) => x.id === id);
+      if (!m) return;
+      const textarea = document.createElement('textarea');
+      textarea.value = m.name;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copié : ${m.name}`);
+      } catch {
+        showToast('Impossible de copier');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function findDuplicateManga(name, aliases = []) {
+      const keys = new Set([name, ...aliases].map(normalizeKey).filter(Boolean));
+      return state.mangas.find((m) => {
+        const mKeys = [m.name, ...(m.aliases || [])].map(normalizeKey);
+        return mKeys.some((k) => keys.has(k));
+      });
+    }
+
+    // Add Form Submission
+    document.getElementById('addForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rawName = document.getElementById('addName').value;
+      const name = formatUniformName(rawName);
+      if (!name) return;
+
+      const rating = Number(document.getElementById('addRating').value) || 2;
+      const chapter = Math.max(0, Number(document.getElementById('addChapter').value) || 0);
+      const sourceId = document.getElementById('addSource').value;
+      const aliases = document
+        .getElementById('addAliases')
+        .value.split(',')
+        .map(formatUniformName)
+        .filter(Boolean);
+
+      const incoming = { name, manualRating: rating, chapter, sourceId, aliases };
+      const existing = findDuplicateManga(name, aliases);
+
+      if (existing) {
+        openMergeModal(existing, incoming);
+        return;
+      }
+
+      state.mangas.unshift({
+        id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        name,
+        aliases,
+        manualRating: rating,
+        chapter,
+        sourceId,
+        aside: false,
+        updatedAt: Date.now(),
+        incrementLog: [{ day: state.sessionDay, ts: Date.now() }],
+      });
+      saveState();
+      renderAll();
+      e.target.reset();
+      document.getElementById('addChapter').value = '1';
+      showToast(`${name} ajouté`);
+    });
+
+    // Merge Modal Logic
+    function openMergeModal(existing, incoming) {
+      pendingMerge = { existing, incoming };
+      const container = document.getElementById('mergeFields');
+      container.innerHTML = `
+        <div class="rounded-xl border border-slate-800 bg-surface-950 p-3">
+          <div class="mb-1.5 font-semibold text-slate-200">Nom principal</div>
+          <label class="mr-4 inline-flex items-center gap-1.5"><input type="radio" name="mName" value="old" checked /> Ancien : ${escapeHtml(existing.name)}</label>
+          <label class="inline-flex items-center gap-1.5"><input type="radio" name="mName" value="new" /> Nouveau : ${escapeHtml(incoming.name)}</label>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-surface-950 p-3">
+          <div class="mb-1.5 font-semibold text-slate-200">Chapitre</div>
+          <label class="mr-4 inline-flex items-center gap-1.5"><input type="radio" name="mChap" value="old" checked /> Ancien : ${existing.chapter}</label>
+          <label class="inline-flex items-center gap-1.5"><input type="radio" name="mChap" value="new" /> Nouveau : ${incoming.chapter}</label>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-surface-950 p-3">
+          <div class="mb-1.5 font-semibold text-slate-200">Note manuelle</div>
+          <label class="mr-4 inline-flex items-center gap-1.5"><input type="radio" name="mRate" value="old" checked /> Ancien : ${existing.manualRating} ★</label>
+          <label class="inline-flex items-center gap-1.5"><input type="radio" name="mRate" value="new" /> Nouveau : ${incoming.manualRating} ★</label>
+        </div>
+      `;
+      const modal = document.getElementById('mergeModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('cancelMergeBtn').addEventListener('click', () => {
+      pendingMerge = null;
+      const modal = document.getElementById('mergeModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    document.getElementById('confirmMergeBtn').addEventListener('click', () => {
+      if (!pendingMerge) return;
+      const { existing, incoming } = pendingMerge;
+      const pickName = document.querySelector('input[name="mName"]:checked').value;
+      const pickChap = document.querySelector('input[name="mChap"]:checked').value;
+      const pickRate = document.querySelector('input[name="mRate"]:checked').value;
+
+      const mergedAliasesSet = new Set([
+        ...(existing.aliases || []),
+        ...(incoming.aliases || []),
+        existing.name,
+        incoming.name,
+      ]);
+
+      const finalName = pickName === 'new' ? incoming.name : existing.name;
+      mergedAliasesSet.delete(finalName);
+
+      existing.name = finalName;
+      existing.chapter = pickChap === 'new' ? incoming.chapter : existing.chapter;
+      existing.manualRating = pickRate === 'new' ? incoming.manualRating : existing.manualRating;
+      if (incoming.sourceId) existing.sourceId = incoming.sourceId;
+      existing.aliases = [...mergedAliasesSet];
+      logIncrement(existing);
+
+      saveState();
+      renderAll();
+      document.getElementById('cancelMergeBtn').click();
+      showToast(`Fusion effectuée pour ${existing.name}`);
+    });
+
+    // Edit Modal Logic
+    function openEditModal(id) {
+      const m = state.mangas.find((x) => x.id === id);
+      if (!m) return;
+      editingMangaId = id;
+      editTempAliases = [...(m.aliases || [])];
+      document.getElementById('editPrimaryName').value = m.name;
+      document.getElementById('editManualRating').value = String(m.manualRating);
+      populateSourceSelect(document.getElementById('editSource'), m.sourceId || '');
+      renderEditAliases();
+      const modal = document.getElementById('editModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderEditAliases() {
+      document.getElementById('editAliasesList').innerHTML = editTempAliases
+        .map(
+          (a, i) => `
+          <span class="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-xs text-slate-200">
+            ${escapeHtml(a)}
+            <button type="button" onclick="removeTempAlias(${i})" class="text-rose-400 hover:text-rose-200">✕</button>
+          </span>`
+        )
+        .join('');
+    }
+
+    function removeTempAlias(idx) {
+      editTempAliases.splice(idx, 1);
+      renderEditAliases();
+    }
+
+    document.getElementById('addAliasBtn').addEventListener('click', () => {
+      const input = document.getElementById('newAliasInput');
+      const val = formatUniformName(input.value);
+      if (!val) return;
+      if (!editTempAliases.includes(val)) {
+        editTempAliases.push(val);
+        renderEditAliases();
+      }
+      input.value = '';
+    });
+
+    document.getElementById('saveEditBtn').addEventListener('click', () => {
+      const m = state.mangas.find((x) => x.id === editingMangaId);
+      if (!m) return;
+      const nextName = formatUniformName(document.getElementById('editPrimaryName').value);
+      if (nextName) m.name = nextName;
+      m.manualRating = Number(document.getElementById('editManualRating').value) || 2;
+      m.sourceId = document.getElementById('editSource').value;
+      m.aliases = [...editTempAliases];
+      m.updatedAt = Date.now();
+      saveState();
+      renderAll();
+      closeEditModal();
+      showToast('Modifications enregistrées');
+    });
+
+    document.getElementById('deleteMangaBtn').addEventListener('click', () => {
+      state.mangas = state.mangas.filter((x) => x.id !== editingMangaId);
+      saveState();
+      renderAll();
+      closeEditModal();
+      showToast('Manga supprimé');
+    });
+
+    function closeEditModal() {
+      editingMangaId = null;
+      const modal = document.getElementById('editModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('closeEditModal').addEventListener('click', closeEditModal);
+    document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
+
+    // Sources Modal Logic
+    function openSourcesModal() {
+      renderSourcesList();
+      const modal = document.getElementById('sourcesModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderSourcesList() {
+      const list = document.getElementById('sourcesList');
+      list.innerHTML = state.sources
+        .map(
+          (s) => `
+          <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-surface-950 px-3 py-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-semibold text-white">${escapeHtml(s.name)}</div>
+              <div class="truncate text-slate-400">${escapeHtml(s.url)}</div>
+            </div>
+            <button onclick="deleteSource('${s.id}')" class="ml-2 rounded-lg border border-rose-500/30 px-2 py-1 text-rose-300 hover:bg-rose-500/20">Suppr.</button>
+          </div>`
+        )
+        .join('');
+    }
+
+    document.getElementById('addSourceForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('sourceNameInput').value.trim();
+      const url = document.getElementById('sourceUrlInput').value.trim();
+      if (!name || !url) return;
+      state.sources.push({ id: 'src-' + Date.now(), name, url });
+      saveState();
+      renderSourcesList();
+      renderAll();
+      e.target.reset();
+      showToast('Source ajoutée');
+    });
+
+    function deleteSource(id) {
+      state.sources = state.sources.filter((s) => s.id !== id);
+      state.mangas.forEach((m) => {
+        if (m.sourceId === id) m.sourceId = '';
+      });
+      saveState();
+      renderSourcesList();
+      renderAll();
+    }
+
+    document.getElementById('openSourcesBtn').addEventListener('click', openSourcesModal);
+    document.getElementById('closeSourcesModal').addEventListener('click', () => {
+      const modal = document.getElementById('sourcesModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    // =========================================================================
+    // 6. DAY MODAL, SORT, SEARCH, STATS, EXPORT/IMPORT & RESET
+    // =========================================================================
+    function initDayModal() {
+      const grid = document.getElementById('dayButtonsGrid');
+      grid.innerHTML = DAYS.map(
+        (day) => `
+          <button onclick="selectSessionDay('${day}')"
+            class="rounded-xl border border-slate-700 bg-surface-850 px-3 py-3 text-sm font-semibold text-white transition hover:border-indigo-500 hover:bg-indigo-600">
+            ${day}
+          </button>`
+      ).join('');
+    }
+
+    function selectSessionDay(day) {
+      state.sessionDay = day;
+      saveState();
+      document.getElementById('dayModal').classList.add('hidden');
+      renderAll();
+      showToast(`Session : ${day}`);
+    }
+
+    document.getElementById('openDayModalBtn').addEventListener('click', () => {
+      document.getElementById('dayModal').classList.remove('hidden');
+    });
+    document.getElementById('skipDayBtn').addEventListener('click', () => {
+      document.getElementById('dayModal').classList.add('hidden');
+    });
+
+    document.getElementById('toggleStatsBtn').addEventListener('click', () => {
+      document.getElementById('statsPanel').classList.toggle('hidden');
+    });
+    document.getElementById('closeStatsBtn').addEventListener('click', () => {
+      document.getElementById('statsPanel').classList.add('hidden');
+    });
+
+    document.getElementById('toggleAsideBtn').addEventListener('click', () => {
+      state.asideOpen = !state.asideOpen;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderAll);
+
+    document.querySelectorAll('.sort-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.sort;
+        if (state.sortBy === key) {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortBy = key;
+          state.sortDir = key === 'alpha' ? 'asc' : 'desc';
+        }
+        saveState();
+        renderAll();
+      });
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mangadb-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Export JSON téléchargé');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (!Array.isArray(parsed.mangas)) throw new Error('Format invalide');
+          state = { ...buildInitialState(), ...parsed, sessionDay: state.sessionDay };
+          saveState();
+          renderAll();
+          showToast('Import JSON réussi');
+        } catch {
+          showToast('Fichier JSON invalide');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('resetDocBtn').addEventListener('click', () => {
+      state = buildInitialState();
+      saveState();
+      renderAll();
+      showToast('Liste réinitialisée depuis le Doc');
+    });
+
+    // Boot
+    initDayModal();
+    renderAll();
+
+    // Enregistrement du Service Worker pour le mode 100% hors ligne (PWA)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('./sw.js')
+          .then(() => console.log('MangaDB PWA prêt pour le hors ligne'))
+          .catch((err) => console.warn('Service Worker non enregistré:', err));
+      });
+    }
+  </script>
+</body>
+</html>
