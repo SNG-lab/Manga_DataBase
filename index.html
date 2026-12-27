@@ -979,7 +979,7 @@
           state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
         } else {
           state.sortBy = key;
-          state.sortDir = key === 'alpha' ? 'asc' : 'desc';
+          state.sortDir = key === 'alpha' ? 'desc' : 'desc';
         }
         saveState();
         renderAll();
