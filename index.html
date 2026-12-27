@@ -1018,6 +1018,7 @@
     });
 
     document.getElementById('resetDocBtn').addEventListener('click', () => {
+      if (!confirm('Réimporter la liste de départ ? Ta liste actuelle sera remplacée. Pense à l’exporter avant.')) return;
       state = buildInitialState();
       saveState();
       renderAll();
