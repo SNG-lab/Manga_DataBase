@@ -1,7 +1,7 @@
 const CACHE_NAME = 'mangadb-offline-v1';
 const CORE_ASSETS = [
   './',
-  './mangadb.html',
+  './index.html',
   './manifest.json',
   'https://cdn.tailwindcss.com',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap'
@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
         .catch(() => {
           // Repli sur la page principale si hors ligne
           if (event.request.mode === 'navigate') {
-            return caches.match('./mangadb.html');
+            return caches.match('./index.html');
           }
         });
     })
