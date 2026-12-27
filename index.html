@@ -103,7 +103,7 @@
             <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
           </label>
           <button id="resetDocBtn" class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20">
-            Réimporter
+            Réinitialiser
           </button>
         </div>
       </div>
@@ -1018,7 +1018,7 @@
     });
 
     document.getElementById('resetDocBtn').addEventListener('click', () => {
-      if (!confirm('Réimporter la liste de départ ? Ta liste actuelle sera remplacée. Pense à l’exporter avant.')) return;
+      if (!confirm('Voulez vous vraiment Réinitialiser vos données ? Votre liste actuelle sera vidée. Pensez à l’exporter avant.')) return;
       state = buildInitialState();
       saveState();
       renderAll();
